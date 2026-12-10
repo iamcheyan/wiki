@@ -12,6 +12,7 @@ description: 技術、ツール、サービスに関する記事一覧。
 ## AI Agent
 
 - [[ai-agent/为什么值得订阅-ai-agent|为什么值得订阅 AI Agent：从聊天工具到真正的工作伙伴]]：AI Agent 和普通聊天机器人的区别、适合订阅的场景、成本判断，以及如何用一个小任务开始。
+- [[ai-agent/minicpm5-linux-ollama|Linux 安装 Ollama 并运行 MiniCPM5：从下载到第一次对话]]：在 Ubuntu 或 Debian 下载并校验 Q4_K_M，启动 Ollama、导入 GGUF，再用中文对话和 API 检查模型与生成速度。
 - [[ai-agent/minicpm5-ollama-pi|MiniCPM5 换机部署手册（Ollama + Pi）]]：下载并校验 Q2_K 和 Q4_K_M，配置本地推理与 Pi Agent，参考 HX90 上的速度和 token 用量。
 
 ## Hermes Agent
