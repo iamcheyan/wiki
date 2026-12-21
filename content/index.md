@@ -25,6 +25,7 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 ## サービス
 
+- [[services/svc-grok-bot-wake|SVC 检测与唤醒 grok-bot 的实现说明]]：说明 SVC 如何通过 Tailscale 探测 grok-bot、在离线时调用安全 webhook，并区分页面刷新、缓存采样和每 30 分钟的自动检查。
 - [[services/reverse-proxy-guide|反向代理使用指南：Tailscale Serve 与 Nginx]]：解释反向代理的请求流向，并记录 Tailscale Serve 的 tailnet 内 HTTPS 转发、常用命令、安全边界、Nginx 配置模板和故障排查。
 - [[services/syncthing|本机 Syncthing 文件同步服务]]
 - [[services/xserver-domain-email-setup|日本 Xserver 域名申请与企业邮箱搭建指南]]：参考 Xserver 官方文档，从域名申请、绑定、邮箱账号创建到 IMAP/SMTP、SPF、DKIM、DMARC 和安全检查的完整流程。
