@@ -25,7 +25,17 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 ## X 收藏
 
+- [[x-bookmarks/divemakeup-open-source-skydive|Dive Makeup：仅 30MB 的纯 Go 开源桌面实时语音视觉 AI 伴侣（Skydive 平替）]]：100% 纯 Go、零 Electron、支持 macOS/Windows/Linux 的视觉语音 AI 助手，默认只读安全分级，支持屏幕穿透标注、Computer Use、BYOK 与 MCP 2.0。
+- [[x-bookmarks/edgessh-cloudflare-workers|EdgeSSH：纯跑在 Cloudflare Workers 上的开源无服务器 WebSSH 与 SFTP 工作台]]：基于 Cloudflare Workers + Durable Objects + D1 + TCP Sockets 的单管理员 SSH 工作台，免维护中转 VPS，支持 SFTP 与 CLI/Agent 调用。
 - [[x-bookmarks/fxtwitter-api-v2|FxTwitter API v2：免登录、免 Key 让 AI Agent 读取 X 公开帖子]]：开源项目 FxEmbed 提供的免费公开 X 数据接口，支持单条推文、万字 X Article、串推与博主主页，适合给 Coding Agent 读 X 链接。
+- [[x-bookmarks/google-gemini-api-cli|Google 官方 gemini-api CLI：用单二进制把 Gemini 多模态与托管 Agent 接入任意 Coding Agent]]：Google 开源的 Go 单文件无状态命令行工具，支持图片/视频/音频/音乐生成、文件分析与 Deep Research，一条命令安装 Skill 到主流 Agent。
+- [[x-bookmarks/guesthouse-linux-windows-gpu-vm|Guesthouse：免显卡直通，让宿主机与多台虚拟机共享同一块主 GPU]]：ruxnlabs/guesthouse 通过 Hyper-V GPU-PV 与零拷贝帧路径，在 Linux/Windows/macOS 宿主机上实现近原生 3D、CUDA 与硬件编解码虚拟机。
+- [[x-bookmarks/hoshi-reader-desktop-japanese-reader|Hoshi Reader Desktop：开源原生跨平台日文竖排 EPUB 阅读与查词桌面端]]：基于 Rust + Tauri 的开源日文电子书桌面阅读器，支持竖排（縦書き）、Yomitan 词典弹窗查词、Anki 制卡与多端同步。
+- [[x-bookmarks/local-ai-voice-to-text-zh-en|零订阅费替代 Wispr Flow：voxtype + faster-whisper 本地极速中英混合语音输入方案]]：200 行 FastAPI 配合 RTX 3090 上的 large-v3-turbo，实现 0.3–0.8 秒往返延迟、自动防幻觉与 fcitx5 兼容的本地语音听写工作流。
+- [[x-bookmarks/mobiinfer-mobile-llm-inference|MobiInfer：16GB 安卓手机本地高速跑通 35B MoE 大模型的端侧 NPU 推理框架]]：上海交大 IPADS 实验室开源的安卓端侧推理框架，结合高通 Hexagon NPU、闪存流式加载与弹性专家缓存，在手机上跑出 45–76 tok/s。
+- [[x-bookmarks/nowledge-mem-bridge|Nowledge Bridge：放在上下文层的跨工具 Agent 通信邮箱]]：Nowledge Mem 推出的克制型 Agent-to-Agent 通信方案，让 Claude Code、Codex 与个人助理在授权范围内直接传话与交接任务。
+- [[x-bookmarks/strata-0-2-37-qwen4-local-inference|Strata 0.2.37 发布：Qwen4-35B-A3B 本地推理全平台满血提速解析]]：MIT 开源本地大模型引擎 Strata 合并 340 个社区 PR，带来零环境变量全平台调优、显存溢出 CPU 并发补位与 Apple Silicon DFlash 2 默认开启。
+- [[x-bookmarks/webxtract-94k-html-model|Webxtract：不到 100KB 的专用 HTML 正文提取小模型]]：零运行时依赖、CPU 上中位耗时仅 4ms 的开源 HTML 结构化提取库，用量化决策树替代脆弱规则与昂贵大模型。
 
 ## サービス
 
