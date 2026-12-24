@@ -9,6 +9,7 @@ const indexPath = path.join(contentDir, "index.md")
 
 const sectionNames = {
   "ai-agent": "AI Agent",
+  "x-bookmarks": "X 收藏",
   "hermes-agent": "Hermes Agent",
   projects: "プロジェクト",
   services: "サービス",

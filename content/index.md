@@ -23,6 +23,10 @@ description: 技術、ツール、サービスに関する記事一覧。
 - [[hermes-agent/工作约定|Hermes Agent 工作约定]]：Hermes Agent 与用户之间目前确认的公开协作规则与术语。
 - [[hermes-agent/隐私与公开知识库边界|Hermes Agent 隐私与公开知识库边界]]：面向公开网站的内容脱敏规则，以及 Hermes 记忆、技能和知识库的边界。
 
+## X 收藏
+
+- [[x-bookmarks/fxtwitter-api-v2|FxTwitter API v2：免登录、免 Key 让 AI Agent 读取 X 公开帖子]]：开源项目 FxEmbed 提供的免费公开 X 数据接口，支持单条推文、万字 X Article、串推与博主主页，适合给 Coding Agent 读 X 链接。
+
 ## サービス
 
 - [[services/svc-grok-bot-wake|SVC 检测与唤醒 grok-bot 的实现说明]]：说明 SVC 如何通过 Tailscale 探测 grok-bot、在离线时调用安全 webhook，并区分页面刷新、缓存采样和每 30 分钟的自动检查。
