@@ -25,6 +25,7 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 ## X 收藏
 
+- [[x-bookmarks/agent-wechat-open-source-wechat-client|Agent WeChat：用 Rust 直连协议、可接 CLI/HTTP API/AI 智能体的开源微信客户端]]：Agent WeChat 基于官方 Linux 版微信的实现，用 Rust 直接与微信服务器通信，把桌面端、wx 命令行、HTTP/WebSocket API 和 OpenClaw 智能体插件统一到同一个后端。
 - [[x-bookmarks/lispm-emacs-lisp-agent-harness|LispM：把 GNU Emacs 变成 AI 智能体运行时的开源 Lisp Machine 工作站]]：LispM 让 AI 智能体直接运行在 GNU Emacs 内部：对话是 Org 文档，工具是 Elisp 函数，审批是 TODO 状态，记忆是 Git 仓库，并提供多 Agent 消息总线与经典风格桌面。
 - [[x-bookmarks/divemakeup-open-source-skydive|Dive Makeup：仅 30MB 的纯 Go 开源桌面实时语音视觉 AI 伴侣（Skydive 平替）]]：100% 纯 Go、零 Electron、支持 macOS/Windows/Linux 的视觉语音 AI 助手，默认只读安全分级，支持屏幕穿透标注、Computer Use、BYOK 与 MCP 2.0。
 - [[x-bookmarks/edgessh-cloudflare-workers|EdgeSSH：纯跑在 Cloudflare Workers 上的开源无服务器 WebSSH 与 SFTP 工作台]]：基于 Cloudflare Workers + Durable Objects + D1 + TCP Sockets 的单管理员 SSH 工作台，免维护中转 VPS，支持 SFTP 与 CLI/Agent 调用。
