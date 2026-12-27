@@ -389,34 +389,227 @@ sudo ip netns exec tssecond iptables -t nat -L ts-postrouting -nv
 
 ---
 
-## 6. 进阶优化建议
+## 6. 已落地的性能与稳定性优化
 
-1. **在管理后台关闭密钥过期（高优先级）**
-   - 默认节点密钥 180 天过期。建议分别登录两个账号的 Tailscale 管理后台，给 `pve` 和 `pve-second` 开启 **Disable key expiry**，防止人在海外时节点到期失联。
-2. **开启物理网卡 UDP GRO Forwarding（官方推荐性能调优）**
-   - Tailscale 官方文档推荐在 Linux Exit Node 的物理网卡（本机为 `nic0`）上开启 UDP GRO 转发，可明显降低高吞吐时的 CPU 占用并提升速率：
-     ```bash
-     sudo /sbin/ethtool -K nic0 rx-udp-gro-forwarding on rx-gro-list off
-     ```
-   - 如需重启后持久化，可通过 systemd oneshot 服务或 `/etc/network/interfaces` 的 `post-up` 钩子自动执行。
-3. **开启 TCP BBR 拥塞控制（改善跨境高延迟链路）**
-   - 跨境链路（~100ms 延迟 + 晚高峰偶发丢包）下，BBR 比默认 `cubic` 抗丢包表现更好，可在 `/etc/sysctl.d/` 中配置 `net.core.default_qdisc = fq` 与 `net.ipv4.tcp_congestion_control = bbr`。
+以下优化均已在 `pve` 上配置并持久化（重启自动生效）：
+
+### 6.1 开启 TCP BBR 拥塞控制（改善跨境高延迟链路）
+跨境链路（约 100ms 延迟 + 晚高峰偶发丢包）下，BBR 比默认 `cubic` 抗丢包和吞吐表现更好。
+- 模块自动加载：`/etc/modules-load.d/bbr.conf`（内容 `tcp_bbr`）
+- 内核参数持久化：`/etc/sysctl.d/90-tailscale-pve-exit.conf`
+  ```ini
+  net.ipv4.ip_forward = 1
+  net.ipv6.conf.all.forwarding = 1
+  net.core.default_qdisc = fq
+  net.ipv4.tcp_congestion_control = bbr
+  ```
+
+### 6.2 开启物理网卡 `nic0` 的 UDP GRO Forwarding（Tailscale 官方推荐）
+降低高吞吐转发时的 CPU 占用并提升速率，通过 `/etc/systemd/system/tailscale-udp-gro.service` 开机自动执行：
+```ini
+[Unit]
+Description=Enable UDP GRO forwarding on nic0 for Tailscale Exit Node
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/sbin/ethtool -K nic0 rx-udp-gro-forwarding on rx-gro-list off
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### 6.3 双实例开机启动顺序加固
+`/etc/systemd/system/tailscaled-second.service` 已设置 `After=network-online.target tailscaled.service`，保证重启时主实例先就绪，再拉起第二实例。
+
+### 6.4 待在网页端手动勾选：关闭密钥过期（Key Expiry）
+Tailscale 节点密钥默认 180 天过期。请分别登录两个账号的 [Tailscale Admin Console](https://login.tailscale.com/admin/machines)，对 `pve` 和 `pve-second` 点击 **Disable key expiry**，避免在海外期间节点到期掉线。
 
 ---
 
-## 7. 国内外分流方案（中国网站直连、国外网站走日本 `pve`）
+## 7. 零公网暴露的国内外分流方案（macOS / iOS / Android）
 
-Tailscale 原生 Exit Node 是**全局代理（`0.0.0.0/0`）**，不支持按中国大陆域名/GeoIP 自动分流。如果人在国内，想实现“国内 App/网站直连、海外服务走日本 `pve`”，推荐按设备采用以下方案：
+Tailscale 原生 Exit Node 是**全局代理（`0.0.0.0/0`）**，不支持按中国大陆域名/GeoIP 自动分流。为了实现**“国内网站直连、国外网站走日本 `pve`，且家庭宽带零公网端口暴露”**，我们在 `pve` 上为两个实例分别部署了仅监听 Tailscale 内网 IP 的轻量代理入口。
 
-### 7.1 macOS（最简单、零公网暴露）
-macOS 可以同时运行 Tailscale 与分流代理客户端（如 **Clash Verge Rev**、**Surge**、**Mihomo**、**Sing-box**）：
-1. **在 `pve` 上跑一个仅监听 Tailscale 内网的轻量代理**（例如 `sing-box` / `mihomo` / `gost` 监听在 `100.95.121.30:10808`，提供 SOCKS5/HTTP，不暴露到公网）。
-2. **Mac 上打开 Tailscale，但不要选择 Exit Node**（只用来保持与 `pve` 的加密直连内网）。
-3. **Mac 上打开 Clash Verge Rev / Surge**：
-   - 新增一个 SOCKS5/HTTP 节点，指向 `100.95.121.30:10808`（走 Tailscale 加密隧道）。
-   - 分流规则选常规的“规则模式”：`GEOSITE,CN` / `GEOIP,CN` 走 `DIRECT`，其余国外流量走 `pve` 节点。
+### 7.1 服务端架构与部署记录（已完成）
 
-### 7.2 iPhone / iOS（解决“只能开一个 VPN”的限制）
-iOS 系统限制同一时间只能激活一个 VPN 隧道，因此无法同时开启 Tailscale App 和 Shadowrocket/Surge 的 VPN。常见两种做法：
-- **方案 A（推荐，单 App 同时搞定 Tailscale 内网 + 国内外分流）**：使用支持内置 Tailscale 协议栈的客户端（如 **sing-box / SFI** 的 `tailscale` endpoint），在客户端里直接接入 Tailscale 并用 GeoIP/GeoSite 规则把国内流量直连、国外流量发往 `pve` 代理端口。
-- **方案 B（轻量稳妥，适合 Surge / Shadowrocket / Stash 用户）**：在 `pve` 上直接部署标准代理入站（如 VLESS+Reality / Hysteria2 / WireGuard，配合路由器端口转发或 DDNS），iPhone 只开 Surge / Shadowrocket 做国内外分流；需要访问家里内网或管理 `pve` 时再按需切换 Tailscale。
+- **二进制**：`/usr/local/bin/sing-box`（v1.14.11）
+- **配置目录**：`/srv/tailscale-proxy/`
+- **安全边界**：只绑定在 Tailscale CGNAT IP 的 `10808` 端口（支持 **HTTP + SOCKS5 混合协议**），宿主机局域网 IP（`192.168.3.10`）和公网均拒绝连接，只有登录对应 Tailscale 账号的授权设备才能访问。
+
+| 对应实例 | 服务名 | 配置文件 | 仅 Tailscale 内网监听地址 | 运行隔离 |
+| --- | --- | --- | --- | --- |
+| 实例 1（`pve`） | `tailscale-proxy.service` | `/srv/tailscale-proxy/pve.json` | `100.95.121.30:10808` | `User=nobody` + `ProtectSystem=strict` |
+| 实例 2（`pve-second`） | `tailscale-proxy-second.service` | `/srv/tailscale-proxy/pve-second.json` | `100.93.250.14:10808` | 运行在 `tssecond` 网络命名空间内 |
+
+示例配置（`/srv/tailscale-proxy/pve.json`；`pve-second.json` 仅将 `listen` 改为 `100.93.250.14`）：
+```json
+{
+  "log": { "level": "warn", "timestamp": true },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "100.95.121.30",
+      "listen_port": 10808
+    }
+  ],
+  "outbounds": [
+    { "type": "direct", "tag": "direct" }
+  ]
+}
+```
+
+服务端验证与排查命令：
+```bash
+# 检查服务状态（均应为 active / enabled）
+systemctl is-active tailscale-proxy tailscale-proxy-second
+
+# 检查监听地址（确认只监听在 100.x.y.z:10808，未监听 0.0.0.0 或 192.168.3.10）
+sudo ss -tlnp | grep 10808
+sudo ip netns exec tssecond ss -tlnp | grep 10808
+
+# 测试代理连通性
+curl -sI --max-time 5 --socks5-hostname 100.95.121.30:10808 https://www.google.com | head -n 2
+sudo ip netns exec tssecond curl -sI --max-time 5 --socks5-hostname 100.93.250.14:10808 https://www.google.com | head -n 2
+```
+
+---
+
+### 7.2 macOS 使用方法（推荐：Tailscale + Clash Verge Rev / Surge）
+
+macOS 可以同时运行 Tailscale 和分流代理软件，体验最省心：
+
+1. **打开 Mac 上的 Tailscale App，保持连接，但不要选 Exit Node（Exit Node 选 `None`）**。此时 Tailscale 只负责加密直连 `pve`（`100.95.121.30`），不会接管默认路由。
+2. **打开 Clash Verge Rev（或 Mihomo / Surge）**，导入下面这份极简规则配置并开启“系统代理”或“TUN 模式”（如连第二账号，把 `100.95.121.30` 改为 `100.93.250.14`）：
+
+```yaml
+mixed-port: 7897
+allow-lan: false
+mode: rule
+log-level: warning
+
+proxies:
+  - name: "PVE-JP"
+    type: socks5
+    server: 100.95.121.30
+    port: 10808
+    udp: true
+
+proxy-groups:
+  - name: "Proxy"
+    type: select
+    proxies:
+      - PVE-JP
+      - DIRECT
+
+rules:
+  # Tailscale 内网与局域网直连
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,ts.net,DIRECT
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  # 中国大陆网站与 IP 直连
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT
+  # 其余全部走日本 PVE
+  - MATCH,Proxy
+```
+
+> **提示**：macOS 也可以直接使用下面 7.3 节的 `sing-box`（SFM）单 App 方案，与手机共用同一套配置。
+
+---
+
+### 7.3 iOS（iPhone）与 Android 使用方法（单 App 零公网暴露分流）
+
+iOS 和 Android 系统在同一时间都**只能激活一个 VPN 隧道**，因此无法同时开启“Tailscale App VPN”和“Clash/Shadowrocket VPN”。
+
+最佳零公网暴露解法是使用官方 **sing-box 客户端**：
+- **iOS**：App Store 搜索安装 **sing-box VT**（需非国区 Apple ID）
+- **Android**：GitHub Release / F-Droid 安装 **sing-box (SFA)**
+
+`sing-box` 原生内置了 `tailscale` endpoint，可以在**单个 App 内**同时完成：接入 Tailscale 内网 + 按中国大陆规则分流（国内直连、国外走 `pve` 的 `10808` 代理、访问家里 `100.64.0.0/10` 设备走 Tailscale 内网）。
+
+#### 通用配置模板（iOS / Android / macOS SFM 通用）
+将以下 JSON 导入 sing-box（使用第二账号时，将 `server` 改为 `100.93.250.14` 即可）：
+
+```json
+{
+  "log": { "level": "info" },
+  "dns": {
+    "servers": [
+      { "tag": "dns-remote", "type": "https", "server": "1.1.1.1", "detour": "pve-jp" },
+      { "tag": "dns-cn", "type": "https", "server": "223.5.5.5" },
+      { "tag": "dns-ts", "type": "tailscale", "endpoint": "ts-ep" }
+    ],
+    "rules": [
+      { "domain_suffix": ["ts.net"], "server": "dns-ts" },
+      { "rule_set": ["geosite-cn"], "server": "dns-cn" }
+    ],
+    "final": "dns-remote"
+  },
+  "endpoints": [
+    {
+      "type": "tailscale",
+      "tag": "ts-ep",
+      "state_directory": "tailscale-state",
+      "hostname": "my-mobile-sb",
+      "accept_routes": false
+    }
+  ],
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "address": ["172.19.0.1/30"],
+      "auto_route": true,
+      "strict_route": true
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "socks",
+      "tag": "pve-jp",
+      "server": "100.95.121.30",
+      "server_port": 10808,
+      "detour": "ts-ep"
+    },
+    { "type": "direct", "tag": "direct" }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "default_domain_resolver": "dns-cn",
+    "rule_set": [
+      {
+        "tag": "geosite-cn",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-cn.srs",
+        "download_detour": "pve-jp"
+      },
+      {
+        "tag": "geoip-cn",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs",
+        "download_detour": "pve-jp"
+      }
+    ],
+    "rules": [
+      { "action": "sniff" },
+      { "protocol": "dns", "action": "hijack-dns" },
+      { "ip_is_private": true, "outbound": "direct" },
+      { "ip_cidr": ["100.64.0.0/10"], "outbound": "ts-ep" },
+      { "rule_set": ["geosite-cn", "geoip-cn"], "outbound": "direct" }
+    ],
+    "final": "pve-jp"
+  }
+}
+```
+
+#### 首次启动登录步骤
+1. 启动 sing-box 后，打开 App 内的 **Logs（日志）**，可以看到一条 `https://login.tailscale.com/a/...` 登录链接；在浏览器打开并登录你的 Tailscale 账号授权即可（或者直接在 Tailscale 管理后台生成一个 `auth_key` 填到 `endpoints[0].auth_key` 中免扫码自动登录）。
+2. 登录成功后，之后每次开关 sing-box 就会自动连上 Tailscale，实现 **国内直连 + 国外走日本 `pve` + 零公网端口暴露**。
+3. **备用方案**：如果临时不想折腾分流或只需要全局走日本网络，随时切回官方 Tailscale App 选 `pve` / `pve-second` 作为 Exit Node 即可，两套方式完全共存、互不冲突。
