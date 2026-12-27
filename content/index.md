@@ -25,6 +25,7 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 ## X 收藏
 
+- [[x-bookmarks/mac-mirroring-tailscale-remote-desktop|Mac Mirroring：基于 Tailscale + ScreenCaptureKit 的开源免费 Mac 远程控制方案]]：Mac Mirroring 用 Mac 菜单栏小程序抓屏并以 H.264 硬编码推流，经 Tailscale 内网和 TLS-PSK 加密直连 iPad、iPhone、Android 或另一台 Mac，无账号、无中转服务器、GPL-3.0 开源。
 - [[x-bookmarks/agent-wechat-open-source-wechat-client|Agent WeChat：用 Rust 直连协议、可接 CLI/HTTP API/AI 智能体的开源微信客户端]]：Agent WeChat 基于官方 Linux 版微信的实现，用 Rust 直接与微信服务器通信，把桌面端、wx 命令行、HTTP/WebSocket API 和 OpenClaw 智能体插件统一到同一个后端。
 - [[x-bookmarks/lispm-emacs-lisp-agent-harness|LispM：把 GNU Emacs 变成 AI 智能体运行时的开源 Lisp Machine 工作站]]：LispM 让 AI 智能体直接运行在 GNU Emacs 内部：对话是 Org 文档，工具是 Elisp 函数，审批是 TODO 状态，记忆是 Git 仓库，并提供多 Agent 消息总线与经典风格桌面。
 - [[x-bookmarks/divemakeup-open-source-skydive|Dive Makeup：仅 30MB 的纯 Go 开源桌面实时语音视觉 AI 伴侣（Skydive 平替）]]：100% 纯 Go、零 Electron、支持 macOS/Windows/Linux 的视觉语音 AI 助手，默认只读安全分级，支持屏幕穿透标注、Computer Use、BYOK 与 MCP 2.0。
