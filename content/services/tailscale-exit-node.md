@@ -1,6 +1,6 @@
 ---
 title: PVE 部署双实例 Tailscale Exit Node 穿透回日本完整指南与排障手册
-description: 记录在 Proxmox VE 上同时运行两个隔离 Tailscale Exit Node 的原理、netns 配置、真实 iptables NAT 故障复盘、6 步自助排障手册，以及性能优化与国内外分流方案。
+description: 记录在 Proxmox VE 上同时运行两个隔离 Tailscale Exit Node 的原理、netns 配置、真实 iptables NAT 故障复盘、6 步自助排障手册，以及性能优化、macOS Tailscale + Clash Verge Rev 分流与 Codex 代理排障方案。
 date: 2026-12-27
 tags:
   - pve
@@ -8,6 +8,8 @@ tags:
   - networking
   - exit-node
   - netns
+  - clash-verge
+  - codex
   - troubleshooting
 ---
 
@@ -478,47 +480,194 @@ sudo ip netns exec tssecond curl -sI --max-time 5 --socks5-hostname 100.93.250.1
 
 ---
 
-### 7.2 macOS 使用方法（推荐：Tailscale + Clash Verge Rev / Surge）
+### 7.2 macOS 完整配置（Tailscale + Clash Verge Rev 分流与避坑指南）
 
-macOS 可以同时运行 Tailscale 和分流代理软件，体验最省心：
+macOS 上可以同时运行 **Tailscale（负责内网穿透到日本 `pve`）** 和 **Clash Verge Rev（负责国内外规则分流）**，实现日常打开两者即可自动分流海外流量、同时不影响国内网络速度与 CDN。
 
-1. **打开 Mac 上的 Tailscale App，保持连接，但不要选 Exit Node（Exit Node 选 `None`）**。此时 Tailscale 只负责加密直连 `pve`（`100.95.121.30`），不会接管默认路由。
-2. **打开 Clash Verge Rev（或 Mihomo / Surge）**，导入下面这份极简规则配置并开启“系统代理”或“TUN 模式”（如连第二账号，把 `100.95.121.30` 改为 `100.93.250.14`）：
+#### 1. 核心架构与开关原则
+
+| 组件 | 推荐状态 | 关键说明 |
+| --- | --- | --- |
+| **Tailscale** | 保持连接，**Exit Node 选 `None`（关闭）**，**保持 `--accept-dns=true`** | 只负责加密直连 `pve`（`100.95.121.30`），不接管默认路由；保留 `--accept-dns=true` 确保 MagicDNS 与随时临时切回 Exit Node 都可用 |
+| **Clash Verge Rev** | **开启「系统代理（System Proxy）」**，**关闭「TUN 模式」** | 监听 `127.0.0.1:7897`，通过 `socks5://100.95.121.30:10808` 转发海外流量，国内与局域网流量走 `DIRECT` |
+| **Codex 桌面端 / CLI** | `~/.codex/config.toml` 开启 `respect_system_proxy = true` | 让 WebSocket 连接也走系统代理，避免绕过 Clash 导致「再接続中」超时 |
+
+终端确认 / 恢复 Tailscale 状态命令：
+
+```bash
+/Applications/Tailscale.app/Contents/MacOS/Tailscale set --exit-node= --accept-dns=true
+```
+
+#### 2. Clash Verge Rev 完整分流配置（`PVE Split`）
+
+Clash Verge Rev 在 macOS 的配置目录位于：
+
+```text
+~/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/
+├── profiles/         # 本地订阅配置（如 PVE Split）与全局 Merge.yaml
+├── verge.yaml        # 应用设置（端口 7897、系统代理开关等）
+├── config.yaml       # 内核基础配置
+├── dns_config.yaml   # DNS 覆写配置
+└── clash-verge.yaml  # 运行时合并生成的最终配置
+```
+
+在 Clash Verge Rev 中新建或编辑本地配置 `PVE Split`（如连第二账号，把 `100.95.121.30` 改为 `100.93.250.14`）：
 
 ```yaml
 mixed-port: 7897
 allow-lan: false
 mode: rule
-log-level: warning
-
+log-level: info
+ipv6: true
 proxies:
-  - name: "PVE-JP"
+  - name: PVE-Japan
     type: socks5
     server: 100.95.121.30
     port: 10808
     udp: true
-
 proxy-groups:
-  - name: "Proxy"
+  - name: PVE
     type: select
     proxies:
-      - PVE-JP
+      - PVE-Japan
       - DIRECT
-
 rules:
-  # Tailscale 内网与局域网直连
-  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  # 1. Tailscale 自身与内网设备永远直连（防止回环与唤醒重连死锁）
+  - PROCESS-NAME,Tailscale,DIRECT
+  - PROCESS-NAME,io.tailscale.ipn.macsys.network-extension,DIRECT
   - DOMAIN-SUFFIX,ts.net,DIRECT
-  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,tailscale.com,DIRECT
+  - DOMAIN-SUFFIX,tailscale.io,DIRECT
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve
+
+  # 2. 本地 / 局域网直连
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
   - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
-  # 中国大陆网站与 IP 直连
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - GEOSITE,private,DIRECT
+
+  # 3. 常用 AI / 开发 / 海外服务优先走日本 PVE（按域名直判，不触发本地 DNS）
+  - DOMAIN-SUFFIX,openai.com,PVE
+  - DOMAIN-SUFFIX,chatgpt.com,PVE
+  - DOMAIN-SUFFIX,oaistatic.com,PVE
+  - DOMAIN-SUFFIX,oaiusercontent.com,PVE
+  - DOMAIN-SUFFIX,anthropic.com,PVE
+  - DOMAIN-SUFFIX,claude.ai,PVE
+  - DOMAIN-SUFFIX,claude.com,PVE
+  - DOMAIN-SUFFIX,google.com,PVE
+  - DOMAIN-SUFFIX,googleapis.com,PVE
+  - DOMAIN-SUFFIX,gstatic.com,PVE
+  - DOMAIN-SUFFIX,googlevideo.com,PVE
+  - DOMAIN-SUFFIX,youtube.com,PVE
+  - DOMAIN-SUFFIX,github.com,PVE
+  - DOMAIN-SUFFIX,githubusercontent.com,PVE
+  - DOMAIN-SUFFIX,githubassets.com,PVE
+  - DOMAIN-SUFFIX,cursor.sh,PVE
+  - DOMAIN-SUFFIX,cursor.com,PVE
+  - DOMAIN-SUFFIX,x.ai,PVE
+  - DOMAIN-SUFFIX,grok.com,PVE
+  - GEOSITE,openai,PVE
+  - GEOSITE,anthropic,PVE
+  - GEOSITE,google,PVE
+  - GEOSITE,github,PVE
+
+  # 4. 中国大陆域名与常见国内 CDN 直连
   - GEOSITE,cn,DIRECT
+  - GEOSITE,apple-cn,DIRECT
+  - GEOSITE,steam@cn,DIRECT
+
+  # 5. 其余已知海外域名走日本 PVE（排在 GEOIP,CN 之前，彻底避免本地 DNS 污染）
+  - GEOSITE,geolocation-!cn,PVE
+
+  # 6. 国内 IP 直连，其余兜底走日本 PVE
   - GEOIP,CN,DIRECT
-  # 其余全部走日本 PVE
-  - MATCH,Proxy
+  - MATCH,PVE
 ```
 
-> **提示**：macOS 也可以直接使用下面 7.3 节的 `sing-box`（SFM）单 App 方案，与手机共用同一套配置。
+> **规则顺序要点**：
+> - `GEOSITE,geolocation-!cn,PVE` 和常用海外/AI 域名必须排在 `GEOIP,CN,DIRECT` **之前**。否则系统代理收到未命中的海外域名时，为了判断 `GEOIP,CN` 会先走本机运营商 DNS 解析，在中国大陆环境下可能拿到被污染的 IP 导致误判或超时。
+> - 建议将 `100.64.0.0/10` 和 `*.ts.net` 也加入 macOS Wi-Fi 系统代理绕过列表（Bypass），避免访问 Tailnet 内其他机器时经过 Clash。
+
+#### 3. 避坑指南 1：为什么 macOS 上不要在 Clash Verge Rev 里直接开启 TUN 模式？
+
+在 `Tailscale App + Clash Verge Rev` 双开模式下，**不要在 Clash Verge Rev 里直接开启 TUN 模式**：
+
+1. **代理出站被强绑 `en0` 导致黑洞**：Clash Verge Rev 的 TUN 模式默认开启 `auto-detect-interface: true`。mihomo 在 macOS 上会检测到默认网关所在的物理网卡（`en0`），并将**所有对外拨号**强行绑定到 `en0`——包括代理节点 `PVE-Japan`（`100.95.121.30:10808`）本身。但 `100.95.121.30` 仅在 Tailscale 的虚拟网卡（`utunX`）上可达，强绑 `en0` 后会导致代理流量彻底黑洞、外网全部中断。
+2. **关闭 Tailscale DNS 会连带破坏 Exit Node 兜底**：如果为了配合 TUN 误执行了 `Tailscale set --accept-dns=false`，一旦后续关掉 Clash 想临时切回 Tailscale Exit Node 救急，系统会继续使用本地运营商 DNS 解析海外域名，导致 Exit Node 同样打不开外网。
+
+> **结论**：macOS 上同时用 Tailscale App 与 Clash Verge Rev 时，**稳定方案是「系统代理模式 + Tailscale 保持 `--accept-dns=true`」**；若希望全系统（包括所有不读系统代理的终端 CLI）走单网卡 TUN 透明代理，请直接使用下面 **7.3 节的 `sing-box`（SFM）单 App 方案**（通过 `detour: "ts-ep"` 原生经内置 Tailscale 出站，不存在双 `utun` 抢路由问题）。
+
+#### 4. 避坑指南 2：Codex 桌面端卡在「再接続中」及终端 CLI 代理配置
+
+**故障现象**：浏览器和 Codex 普通 HTTPS 请求都能通，但 Codex 桌面端发送消息一直卡在「再接続中 2/5」并报网络错误，或终端里的 `codex` / `curl` / `claude` 无法连接外网。
+
+**真实根因（非 Clash 规则遗漏）**：
+- Codex 的普通 HTTP 请求会走 `system_proxy_fallback` 命中 `127.0.0.1:7897`；
+- 但发消息使用的 WebSocket 连接（`responses_websocket` 和 `wss://chatgpt.com/backend-api/wham/remote/control/server`）在 `respect_system_proxy = false`（默认值）时会**绕过 macOS 系统代理**，直接用本机网卡连接被 DNS 污染的 IP，长期卡在 `SYN_SENT` 超时。
+
+**修复方法（Codex 桌面端 & CLI）**：
+
+在 `~/.codex/config.toml` 中加入：
+
+```toml
+[features]
+respect_system_proxy = true
+```
+
+保存后**完全退出（`⌘Q`）再重新打开 Codex 桌面端**生效。可用下面命令确认开关已生效：
+
+```bash
+/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex features list | grep proxy
+# 应看到：respect_system_proxy  experimental  true
+```
+
+**其他终端 CLI 工具（`curl`、`git`、`claude`、`npm` 等）**：
+
+系统代理模式下，大多数终端 CLI 不会自动读取 macOS 系统代理；需要走代理时在当前终端导出环境变量即可：
+
+```bash
+export HTTP_PROXY="http://127.0.0.1:7897"
+export HTTPS_PROXY="http://127.0.0.1:7897"
+export ALL_PROXY="socks5://127.0.0.1:7897"
+export NO_PROXY="localhost,127.0.0.1,192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,100.64.0.0/10,.local,.ts.net"
+```
+
+#### 5. 避坑指南 3：网络每隔几十秒被自动重置（遗留恢复任务）
+
+如果遇到 Tailscale 的 Exit Node 每隔固定时间自动切回开启、同时 Wi-Fi 系统代理反复被关闭（Clash 日志频繁报 `dial tcp 100.95.121.30:10808: i/o timeout`），检查是否存在测试时遗留的 `launchd` 定时/保活恢复任务：
+
+```bash
+launchctl list | grep -iE 'pve|split|restore'
+# 若看到类似 local.pve.split.check.* 的残留任务，立即移除：
+launchctl remove <任务Label>
+```
+
+#### 6. macOS 分流一键验收命令
+
+```bash
+# 1. 确认 Tailscale 直连 pve、Exit Node 已关、CorpDNS 开启
+/Applications/Tailscale.app/Contents/MacOS/Tailscale status
+/Applications/Tailscale.app/Contents/MacOS/Tailscale debug prefs | grep -E 'ExitNodeID|CorpDNS'
+
+# 2. 确认系统代理指向 127.0.0.1:7897
+scutil --proxy
+
+# 3. 验证国内走本地直连（应返回中国大陆宽带 IP）
+curl -sS --max-time 6 -x http://127.0.0.1:7897 https://myip.ipip.net
+
+# 4. 验证海外走日本 PVE（应返回日本家庭宽带 IP）
+curl -sS --max-time 6 -x http://127.0.0.1:7897 https://ifconfig.me/ip; echo
+
+# 5. 验证 OpenAI / Google 经 Clash 正常连通
+curl -sS --max-time 6 -o /dev/null -w "OpenAI: HTTP %{http_code} (%{time_total}s)\n" -x http://127.0.0.1:7897 https://api.openai.com/v1/models
+curl -sS --max-time 6 -o /dev/null -w "Google: HTTP %{http_code} (%{time_total}s)\n" -x http://127.0.0.1:7897 https://www.google.com
+```
 
 ---
 
