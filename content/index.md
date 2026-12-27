@@ -19,8 +19,8 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 - [[hermes-agent/index|Hermes Agent]]：Hermes Agent 的公开使用说明、工作约定与隐私边界。
 - [[hermes-agent/state-db-backup-design|Hermes state.db 备份与恢复设计要点]]：安全制作 Hermes SQLite 状态库快照、处理全文索引并验证恢复的通用方法。
-- [[hermes-agent/使用指南|Hermes Agent 使用指南]]：Hermes Agent 的核心能力、常见任务方式和结果验收原则。
 - [[hermes-agent/工作约定|Hermes Agent 工作约定]]：Hermes Agent 与用户之间目前确认的公开协作规则与术语。
+- [[hermes-agent/使用指南|Hermes Agent 使用指南]]：Hermes Agent 的核心能力、常见任务方式和结果验收原则。
 - [[hermes-agent/隐私与公开知识库边界|Hermes Agent 隐私与公开知识库边界]]：面向公开网站的内容脱敏规则，以及 Hermes 记忆、技能和知识库的边界。
 
 ## X 收藏
@@ -42,6 +42,7 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 ## サービス
 
+- [[services/tailscale-exit-node|PVE 部署双实例 Tailscale Exit Node 穿透回日本完整指南与排障手册]]：记录在 Proxmox VE 上同时运行两个隔离 Tailscale Exit Node 的原理、netns 配置、真实 iptables NAT 故障复盘、6 步自助排障手册，以及性能优化与国内外分流方案。
 - [[services/svc-grok-bot-wake|SVC 检测与唤醒 grok-bot 的实现说明]]：说明 SVC 如何通过 Tailscale 探测 grok-bot、在离线时调用安全 webhook，并区分页面刷新、缓存采样和每 30 分钟的自动检查。
 - [[services/reverse-proxy-guide|反向代理使用指南：Tailscale Serve 与 Nginx]]：解释反向代理的请求流向，并记录 Tailscale Serve 的 tailnet 内 HTTPS 转发、常用命令、安全边界、Nginx 配置模板和故障排查。
 - [[services/syncthing|本机 Syncthing 文件同步服务]]
