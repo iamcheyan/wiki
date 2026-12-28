@@ -19,12 +19,13 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 - [[hermes-agent/index|Hermes Agent]]：Hermes Agent 的公开使用说明、工作约定与隐私边界。
 - [[hermes-agent/state-db-backup-design|Hermes state.db 备份与恢复设计要点]]：安全制作 Hermes SQLite 状态库快照、处理全文索引并验证恢复的通用方法。
-- [[hermes-agent/工作约定|Hermes Agent 工作约定]]：Hermes Agent 与用户之间目前确认的公开协作规则与术语。
 - [[hermes-agent/使用指南|Hermes Agent 使用指南]]：Hermes Agent 的核心能力、常见任务方式和结果验收原则。
+- [[hermes-agent/工作约定|Hermes Agent 工作约定]]：Hermes Agent 与用户之间目前确认的公开协作规则与术语。
 - [[hermes-agent/隐私与公开知识库边界|Hermes Agent 隐私与公开知识库边界]]：面向公开网站的内容脱敏规则，以及 Hermes 记忆、技能和知识库的边界。
 
 ## X 收藏
 
+- [[x-bookmarks/needy-agent-execution-decoupling|Needy：把 Agent 的“推理、运行、执行”三件事拆开的系统层执行路由]]：Needy 由 @luoling8192 与 @ayakaneko 开发，在操作系统层把 Agent 进程与命令执行环境解耦：Agent 跑在隔离的 VM/容器里，命令按规则路由到容器、Mac Mini 等不同执行器，还能直接拒绝 git push，对 Agent 透明、无需逐个适配 MCP。
 - [[x-bookmarks/mac-mirroring-tailscale-remote-desktop|Mac Mirroring：基于 Tailscale + ScreenCaptureKit 的开源免费 Mac 远程控制方案]]：Mac Mirroring 用 Mac 菜单栏小程序抓屏并以 H.264 硬编码推流，经 Tailscale 内网和 TLS-PSK 加密直连 iPad、iPhone、Android 或另一台 Mac，无账号、无中转服务器、GPL-3.0 开源。
 - [[x-bookmarks/agent-wechat-open-source-wechat-client|Agent WeChat：用 Rust 直连协议、可接 CLI/HTTP API/AI 智能体的开源微信客户端]]：Agent WeChat 基于官方 Linux 版微信的实现，用 Rust 直接与微信服务器通信，把桌面端、wx 命令行、HTTP/WebSocket API 和 OpenClaw 智能体插件统一到同一个后端。
 - [[x-bookmarks/lispm-emacs-lisp-agent-harness|LispM：把 GNU Emacs 变成 AI 智能体运行时的开源 Lisp Machine 工作站]]：LispM 让 AI 智能体直接运行在 GNU Emacs 内部：对话是 Org 文档，工具是 Elisp 函数，审批是 TODO 状态，记忆是 Git 仓库，并提供多 Agent 消息总线与经典风格桌面。
@@ -42,7 +43,7 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 ## サービス
 
-- [[services/tailscale-exit-node|PVE 部署双实例 Tailscale Exit Node 穿透回日本完整指南与排障手册]]：记录在 Proxmox VE 上同时运行两个隔离 Tailscale Exit Node 的原理、netns 配置、真实 iptables NAT 故障复盘、6 步自助排障手册，以及性能优化与国内外分流方案。
+- [[services/tailscale-exit-node|PVE 部署双实例 Tailscale Exit Node 穿透回日本完整指南与排障手册]]：记录在 Proxmox VE 上同时运行两个隔离 Tailscale Exit Node 的原理、netns 配置、真实 iptables NAT 故障复盘、6 步自助排障手册，以及性能优化、macOS Tailscale + Clash Verge Rev 分流与 Codex 代理排障方案。
 - [[services/svc-grok-bot-wake|SVC 检测与唤醒 grok-bot 的实现说明]]：说明 SVC 如何通过 Tailscale 探测 grok-bot、在离线时调用安全 webhook，并区分页面刷新、缓存采样和每 30 分钟的自动检查。
 - [[services/reverse-proxy-guide|反向代理使用指南：Tailscale Serve 与 Nginx]]：解释反向代理的请求流向，并记录 Tailscale Serve 的 tailnet 内 HTTPS 转发、常用命令、安全边界、Nginx 配置模板和故障排查。
 - [[services/syncthing|本机 Syncthing 文件同步服务]]
