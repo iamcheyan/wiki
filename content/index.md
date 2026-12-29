@@ -25,6 +25,7 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 ## X 收藏
 
+- [[x-bookmarks/telegram-tinyasr-offline-speech-recognition|Telegram TinyASR：单语言包约 30–38 MiB 的 Rust 离线端侧语音识别]]：TinyASR 是 Telegram Android 集成的开源离线语音识别库，用 Rust 运行按语言分包的 INT4 量化模型，在手机、电脑和浏览器中提供实时转写与录音精校。
 - [[x-bookmarks/needy-agent-execution-decoupling|Needy：把 Agent 的“推理、运行、执行”三件事拆开的系统层执行路由]]：Needy 由 @luoling8192 与 @ayakaneko 开发，在操作系统层把 Agent 进程与命令执行环境解耦：Agent 跑在隔离的 VM/容器里，命令按规则路由到容器、Mac Mini 等不同执行器，还能直接拒绝 git push，对 Agent 透明、无需逐个适配 MCP。
 - [[x-bookmarks/mac-mirroring-tailscale-remote-desktop|Mac Mirroring：基于 Tailscale + ScreenCaptureKit 的开源免费 Mac 远程控制方案]]：Mac Mirroring 用 Mac 菜单栏小程序抓屏并以 H.264 硬编码推流，经 Tailscale 内网和 TLS-PSK 加密直连 iPad、iPhone、Android 或另一台 Mac，无账号、无中转服务器、GPL-3.0 开源。
 - [[x-bookmarks/agent-wechat-open-source-wechat-client|Agent WeChat：用 Rust 直连协议、可接 CLI/HTTP API/AI 智能体的开源微信客户端]]：Agent WeChat 基于官方 Linux 版微信的实现，用 Rust 直接与微信服务器通信，把桌面端、wx 命令行、HTTP/WebSocket API 和 OpenClaw 智能体插件统一到同一个后端。
