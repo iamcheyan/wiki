@@ -25,6 +25,7 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 ## X 收藏
 
+- [[x-bookmarks/anyremote-mygo-native-remote-desktop|AnyRemote：用 MyGo 做的原生跨端远程桌面，面向手机操控电脑与 AI 会话]]：AnyRemote 是基于 MyGo 原生界面的跨端远程桌面，可把电脑桌面适配成手机比例，并提供常驻终端、语音输入，以及经 Tailscale 等组网的加密直连。
 - [[x-bookmarks/telegram-tinyasr-offline-speech-recognition|Telegram TinyASR：单语言包约 30–38 MiB 的 Rust 离线端侧语音识别]]：TinyASR 是 Telegram Android 集成的开源离线语音识别库，用 Rust 运行按语言分包的 INT4 量化模型，在手机、电脑和浏览器中提供实时转写与录音精校。
 - [[x-bookmarks/needy-agent-execution-decoupling|Needy：把 Agent 的“推理、运行、执行”三件事拆开的系统层执行路由]]：Needy 由 @luoling8192 与 @ayakaneko 开发，在操作系统层把 Agent 进程与命令执行环境解耦：Agent 跑在隔离的 VM/容器里，命令按规则路由到容器、Mac Mini 等不同执行器，还能直接拒绝 git push，对 Agent 透明、无需逐个适配 MCP。
 - [[x-bookmarks/mac-mirroring-tailscale-remote-desktop|Mac Mirroring：基于 Tailscale + ScreenCaptureKit 的开源免费 Mac 远程控制方案]]：Mac Mirroring 用 Mac 菜单栏小程序抓屏并以 H.264 硬编码推流，经 Tailscale 内网和 TLS-PSK 加密直连 iPad、iPhone、Android 或另一台 Mac，无账号、无中转服务器、GPL-3.0 开源。
