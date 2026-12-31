@@ -25,6 +25,7 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 ## X 收藏
 
+- [[x-bookmarks/obelisk-cli-local-agent-session-memory|Obelisk CLI：把 17 种 Coding Agent 的会话收成可跨机检索的本地记忆库]]：Obelisk 把 Claude Code、Codex、Pi 等 17 种 coding agent 的历史会话索引进本地 SQLite，支持跨机增量同步、agent 检索和无损 trace 导出。
 - [[x-bookmarks/anyremote-mygo-native-remote-desktop|AnyRemote：用 MyGo 做的原生跨端远程桌面，面向手机操控电脑与 AI 会话]]：AnyRemote 是基于 MyGo 原生界面的跨端远程桌面，可把电脑桌面适配成手机比例，并提供常驻终端、语音输入，以及经 Tailscale 等组网的加密直连。
 - [[x-bookmarks/telegram-tinyasr-offline-speech-recognition|Telegram TinyASR：单语言包约 30–38 MiB 的 Rust 离线端侧语音识别]]：TinyASR 是 Telegram Android 集成的开源离线语音识别库，用 Rust 运行按语言分包的 INT4 量化模型，在手机、电脑和浏览器中提供实时转写与录音精校。
 - [[x-bookmarks/needy-agent-execution-decoupling|Needy：把 Agent 的“推理、运行、执行”三件事拆开的系统层执行路由]]：Needy 由 @luoling8192 与 @ayakaneko 开发，在操作系统层把 Agent 进程与命令执行环境解耦：Agent 跑在隔离的 VM/容器里，命令按规则路由到容器、Mac Mini 等不同执行器，还能直接拒绝 git push，对 Agent 透明、无需逐个适配 MCP。
