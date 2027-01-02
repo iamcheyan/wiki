@@ -25,6 +25,7 @@ description: 技術、ツール、サービスに関する記事一覧。
 
 ## X 收藏
 
+- [[x-bookmarks/ranix-ai-written-unix-like-kernel|Ranix：大半代码由 AI 写出的实验性类 Unix 内核，能直接跑原版 Debian、Ubuntu 和 Arch]]：Ranix 是 EUPL-1.2 开源的实验性类 Unix 内核。自 2026 年 11 月起 AI 智能体参与写补丁，每次改动都要附带一条没有它就会失败的测试，并由维护者签名；它能直接运行发行版原样提供的 Debian、Ubuntu 和 Arch 用户态。
 - [[x-bookmarks/tailremote-tailscale-native-remote-desktop|TailRemote：约 0.5 MB 的原生远程桌面被控端，用自研 C11 WebRTC 经 Tailscale 或局域网直连浏览器]]：TailRemote 是 AGPL-3.0 开源的原生远程桌面被控端，安装包约 0.5 MB，用自研纯 C11 的 TailRTC 和画质引擎 TailVision，把最高 120fps 的硬件 HEVC 画面经 Tailscale 或局域网送到任意浏览器。
 - [[x-bookmarks/obelisk-cli-local-agent-session-memory|Obelisk CLI：把 17 种 Coding Agent 的会话收成可跨机检索的本地记忆库]]：Obelisk 把 Claude Code、Codex、Pi 等 17 种 coding agent 的历史会话索引进本地 SQLite，支持跨机增量同步、agent 检索和无损 trace 导出。
 - [[x-bookmarks/anyremote-mygo-native-remote-desktop|AnyRemote：用 MyGo 做的原生跨端远程桌面，面向手机操控电脑与 AI 会话]]：AnyRemote 是基于 MyGo 原生界面的跨端远程桌面，可把电脑桌面适配成手机比例，并提供常驻终端、语音输入，以及经 Tailscale 等组网的加密直连。
